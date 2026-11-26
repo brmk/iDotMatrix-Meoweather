@@ -19,7 +19,10 @@ export interface NightHours {
   to: number;
 }
 
-/** Hour range [offFrom, offTo) during which the matrix is completely off, wrapping midnight if offFrom > offTo. */
+/**
+ * Time range [offFrom, offTo) during which the matrix is completely off, wrapping midnight if offFrom > offTo.
+ * Values are fractional hours, minute-precise (0.5 = 00:30).
+ */
 export interface PowerSchedule {
   offFrom: number;
   offTo: number;

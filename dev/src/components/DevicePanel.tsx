@@ -248,6 +248,7 @@ export default function DevicePanel({ version }: DevicePanelProps) {
                 <TimeRangeClock
                   from={powerOffFrom}
                   to={powerOffTo}
+                  step={0.25}
                   onDragStart={() => {
                     markEditing('powerOffFrom');
                     markEditing('powerOffTo');

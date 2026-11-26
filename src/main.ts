@@ -8,6 +8,7 @@ import { advancePet, makePetContext, type PetContext } from './pet/index.js';
 import { drawPet, formatClock, PET_Y_WALK, pixelsToPng, renderAnimation, type AnimationFrame, type PetState } from './render/index.js';
 import { initActiveFromCustomization } from './render/pet/active.js';
 import { loadRuntimeConfig } from './runtime-config.js';
+import { hourOfDay, inHourWindow, parseHourOfDay } from './time-of-day.js';
 import { sendToPanel } from './transport/index.js';
 import { fetchWeather } from './weather/index.js';
 
@@ -44,7 +45,12 @@ controlState.petCtx = petCtx;
 const runtimeCfg = loadRuntimeConfig();
 if (runtimeCfg.brightness) controlState.brightness = runtimeCfg.brightness;
 if (runtimeCfg.nightHours !== undefined) controlState.nightHours = runtimeCfg.nightHours ?? null;
-if (runtimeCfg.powerSchedule !== undefined) controlState.powerSchedule = runtimeCfg.powerSchedule ?? null;
+if (runtimeCfg.powerSchedule !== undefined) {
+  const ps = runtimeCfg.powerSchedule;
+  const offFrom = ps ? parseHourOfDay(ps.offFrom) : null;
+  const offTo = ps ? parseHourOfDay(ps.offTo) : null;
+  controlState.powerSchedule = offFrom !== null && offTo !== null ? { offFrom, offTo } : null;
+}
 
 // ---- Helpers ----
 
@@ -65,8 +71,7 @@ function pushFrame(b64: string): void {
 function isInOffWindow(): boolean {
   const ps = controlState.powerSchedule;
   if (!ps) return false;
-  const hour = new Date().getHours();
-  return ps.offFrom <= ps.offTo ? hour >= ps.offFrom && hour < ps.offTo : hour >= ps.offFrom || hour < ps.offTo;
+  return inHourWindow(ps.offFrom, ps.offTo, hourOfDay());
 }
 
 function resolveIsDay(apiIsDay: boolean): boolean {

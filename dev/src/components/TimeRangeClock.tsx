@@ -5,6 +5,13 @@ interface TimeRangeClockProps {
   to: number;
   onChange: (from: number, to: number) => void;
   onDragStart: () => void;
+  /** Drag snapping in hours (1 = whole hours, 0.25 = quarter hours). */
+  step?: number;
+}
+
+function formatHour(h: number): string {
+  const total = Math.round(h * 60);
+  return `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
 const CX = 60;
@@ -24,12 +31,12 @@ function hourToXY(h: number, r: number): [number, number] {
   return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
 }
 
-function xyToHour(x: number, y: number): number {
+function xyToHour(x: number, y: number, step: number): number {
   const dx = x - CX;
   const dy = y - CY;
   let a = Math.atan2(dy, dx) + Math.PI / 2;
   if (a < 0) a += Math.PI * 2;
-  return Math.round((a / (Math.PI * 2)) * 24) % 24;
+  return (Math.round(((a / (Math.PI * 2)) * 24) / step) * step) % 24;
 }
 
 function arcPath(fromH: number, toH: number): string {
@@ -47,7 +54,7 @@ function arcPath(fromH: number, toH: number): string {
   return `M ${x1} ${y1} A ${TRACK_R} ${TRACK_R} 0 ${largeArc} 1 ${x2} ${y2}`;
 }
 
-export default function TimeRangeClock({ from, to, onChange, onDragStart }: Readonly<TimeRangeClockProps>) {
+export default function TimeRangeClock({ from, to, onChange, onDragStart, step = 1 }: Readonly<TimeRangeClockProps>) {
   const svgRef = useRef<SVGSVGElement>(null);
   const draggingRef = useRef<'from' | 'to' | null>(null);
   const [draggingHandle, setDraggingHandle] = useState<'from' | 'to' | null>(null);
@@ -79,14 +86,14 @@ export default function TimeRangeClock({ from, to, onChange, onDragStart }: Read
     (e: React.PointerEvent) => {
       if (!draggingRef.current) return;
       const [px, py] = getSvgPoint(e);
-      const h = xyToHour(px, py);
+      const h = xyToHour(px, py, step);
       if (draggingRef.current === 'from') {
         onChange(h, to);
       } else {
         onChange(from, h);
       }
     },
-    [from, to, onChange, getSvgPoint],
+    [from, to, step, onChange, getSvgPoint],
   );
 
   const onPointerUp = useCallback(() => {
@@ -148,8 +155,8 @@ export default function TimeRangeClock({ from, to, onChange, onDragStart }: Read
       </svg>
 
       <div style={{ fontSize: 10, fontFamily: 'monospace', color: '#888', textAlign: 'center' }}>
-        <span style={{ color: '#d84' }}>●</span> {String(from).padStart(2, '0')}:00 → <span style={{ color: '#8ad' }}>●</span> {String(to).padStart(2, '0')}:00
-        <span style={{ color: '#555' }}>{spanHours > 0 ? ` (${spanHours}h off)` : ''}</span>
+        <span style={{ color: '#d84' }}>●</span> {formatHour(from)} → <span style={{ color: '#8ad' }}>●</span> {formatHour(to)}
+        <span style={{ color: '#555' }}>{spanHours > 0 ? ` (${formatHour(spanHours).replace(/^0/, '')} off)` : ''}</span>
       </div>
     </div>
   );

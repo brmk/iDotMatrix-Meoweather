@@ -13,6 +13,7 @@ import { logStore } from './log-store.js';
 import { getActive, setActiveCustomization } from './render/pet/active.js';
 import type { PetBehavior } from './render/pet/types.js';
 import { saveRuntimeConfig } from './runtime-config.js';
+import { parseHourOfDay } from './time-of-day.js';
 import type { WeatherSnapshot } from './weather/index.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -317,12 +318,13 @@ async function routeControlPowerSchedule(req: IncomingMessage, res: ServerRespon
     if (data === null) {
       controlState.powerSchedule = null;
     } else {
-      const { offFrom, offTo } = data;
-      if (typeof offFrom !== 'number' || typeof offTo !== 'number') {
-        json(res, 400, { error: 'offFrom and offTo hours required' });
+      const offFrom = parseHourOfDay(data.offFrom);
+      const offTo = parseHourOfDay(data.offTo);
+      if (offFrom === null || offTo === null) {
+        json(res, 400, { error: 'offFrom and offTo required (hours, may be fractional, or "HH:MM")' });
         return;
       }
-      controlState.powerSchedule = { offFrom: Math.round(offFrom) % 24, offTo: Math.round(offTo) % 24 };
+      controlState.powerSchedule = { offFrom, offTo };
     }
     saveRuntimeConfig({ powerSchedule: controlState.powerSchedule });
     json(res, 200, { ok: true });
