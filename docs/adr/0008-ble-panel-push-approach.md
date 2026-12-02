@@ -111,3 +111,25 @@ and brightness caching. Call `set_mode(EnableDIY)` once after connect, never aga
   the bandwidth cost is negligible compared to BLE scheduling overhead.
 - **`_push_lock`** serialises frame uploads; concurrent `/display` requests wait
   rather than interleaving BLE writes (which caused the "half-black cat" bug).
+
+## Addendum (2026-12-02) — panel acknowledgement watchdog
+
+On 2026-12-01 the panel stayed on one frame for ~4.5 h while every upload's
+write-with-response succeeded and `/health` reported `connected: true`. The ATT
+ACK only proves the bytes reached the panel's BLE chip, not that it rendered them.
+Restarting the sidecar (fresh connect + `set_mode`) fixed it.
+
+The panel's notify characteristic (`fa03`, `UUID_READ_DATA`) answers every DIY
+image upload with `05 00 00 00 01` (and `05 00 04 01 01` / `05 00 04 80 01` around
+`set_mode`). The sidecar now subscribes to it on connect and counts uploaded frames
+since the last notification. After `NOTIFY_STALL_FRAMES` (default 5; 0 disables)
+unacknowledged frames it drops the link, and the next `/display` reconnects. The
+watchdog is armed only after the panel has notified at least once on the current
+connection, so a panel that never notifies cannot cause a reconnect loop.
+
+Not yet confirmed: that a frozen panel actually stops notifying. If the next freeze
+shows `frames_since_notify` staying at 0–1, the fallback is a periodic reconnect.
+
+The negotiated MTU is also logged whenever it changes (a mid-connection change is a
+WARNING), since payloads above the MTU are silently truncated and leave the panel on
+a stale frame.

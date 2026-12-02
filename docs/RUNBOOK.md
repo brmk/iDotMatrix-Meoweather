@@ -233,8 +233,16 @@ cat customization.json
 
 ```bash
 curl http://localhost:8765/health
-# → {"connected": true, ...}
+# → {"connected": true, ..., "mtu": 517, "notify_count": 61, "notify_last_age_s": 0.4,
+#    "notify_last": "05 00 00 00 01", "frames_since_notify": 0, "stall_reconnects": 0}
 ```
+
+`connected: true` only means the BLE link is up. Whether the panel is rendering
+shows in the notify fields: the panel answers every uploaded frame on `fa03`, so
+`frames_since_notify` stays at 0–1 while it works. After `NOTIFY_STALL_FRAMES`
+(env, default 5) unanswered frames the sidecar reconnects on its own and
+`stall_reconnects` goes up (ADR-0008 addendum). A panel stuck on one frame with
+`frames_since_notify` at 0: `docker restart` the sidecar, then power-cycle the panel.
 
 Sidecar needs ~18 s after startup for the BLE scan to complete.
 
